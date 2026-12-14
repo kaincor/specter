@@ -1,5 +1,6 @@
 import { sampleCase } from "@/lib/data/case";
 import { precedentList } from "@/lib/data/precedents";
+import { CaseDocuments } from "@/components/upload/CaseDocuments";
 
 export default function UploadPage() {
   return (
@@ -8,17 +9,7 @@ export default function UploadPage() {
       <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.15] tracking-tight">{sampleCase.title}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-[22px] text-fg-soft">{sampleCase.summary}</p>
 
-      <section className="mt-10">
-        <h2 className="text-sm font-medium">Case documents</h2>
-        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-          {sampleCase.documents.map((doc) => (
-            <li key={doc.name} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-              <span className="text-fg">{doc.name}</span>
-              <span className="font-mono text-xs text-muted">{doc.size}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CaseDocuments caseTitle={sampleCase.title} documents={sampleCase.documents} />
 
       <section className="mt-10">
         <h2 className="text-sm font-medium">Relevant precedents</h2>
@@ -36,7 +27,6 @@ export default function UploadPage() {
         </ul>
       </section>
 
-      <p className="mt-10 text-sm text-muted">The full upload flow is next on the list.</p>
     </div>
   );
 }
