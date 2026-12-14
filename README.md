@@ -6,9 +6,18 @@ Specter placed **2nd at the Pear VC × OpenAI hackathon**. This repo is its fron
 
 ## How it works
 
+![Past cases and the current case feed retrieval, which seeds 100 simulated negotiations that build an opposing counsel persona you negotiate against by voice](src/assets/diagrams/pipeline.png)
+
 1. **Precedent retrieval.** Case files are split into chunks, and every chunk gets a short summary of where it sits in its document before it's embedded, so searches land on the right passages. Everything lives in Pinecone, and ingestion runs in parallel.
+
+   ![Documents are chunked, each chunk is put in context of its document, embedded and uploaded to Pinecone, with every stage run in parallel](src/assets/diagrams/retrieval.png)
+
 2. **Simulated negotiations.** Two agents, one per company, negotiate 100 times in parallel with different strategies, and each run is evaluated for how it went.
+
+   ![Two agents take turns negotiating with context on the current case and relevant past ones until they reach consensus](src/assets/diagrams/simulation.png)
+
 3. **An opposing counsel persona.** What worked across those runs is distilled into a single opponent: how it anchors, what it trades and where it digs in.
+
 4. **Live voice.** The persona is put on a voice line through OpenAI's Realtime API, hosted on Outspeed, so you can negotiate out loud until a deal is agreed.
 
 ## Screens
