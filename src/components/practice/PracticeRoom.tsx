@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect } from "react";
+import { VoiceGlow, PALETTES, type GlowMode } from "@/components/voice-glow";
+import { useMicLevel } from "@/lib/audio/useMicLevel";
+import { persona, practiceScript } from "@/lib/data/practice";
+import { sampleCase } from "@/lib/data/case";
+import { useScriptPlayer, type Phase, type Stage } from "./useScriptPlayer";
+import { Transcript } from "./Transcript";
+import { Mark } from "@/components/shell/Mark";
+
+export function PracticeRoom() {
+  const mic = useMicLevel();
+  const micLive = mic.status === "live";
+  const player = useScriptPlayer(practiceScript, { micLive, getMicLevel: mic.getLevel });
+  const { phase, turnIndex, wordsShown, stage } = player;
+
+  const speaker = phase === "running" ? practiceScript[turnIndex]?.speaker : undefined;
+
+  const glowMode: GlowMode =
+    phase !== "running"
+      ? micLive
+        ? "listening"
+        : "idle"
+      : stage === "between"
+        ? "idle"
+        : stage;
+  // Counsel sits to the left, you to the right; the dither leans toward whoever has the floor
+  const glowLean = phase !== "running" || stage === "thinking" ? 0 : speaker === "you" ? 0.6 : -0.6;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.target instanceof HTMLButtonElement) return;
+      e.preventDefault();
+      player.skip();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [player]);
+
+  const begin = async (withMic: boolean) => {
+    if (withMic) await mic.start();
+    player.start();
+  };
+
+  return (
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[32rem] flex-col md:h-auto md:min-h-0 md:flex-1">
+      <div className="shrink-0">
+        <h1 className="font-display text-4xl leading-[1.15] font-medium tracking-tight">Practice</h1>
+        <p className="mt-3 text-sm leading-[22px] text-fg-soft">
+          {sampleCase.shortTitle}. You represent EPS; {persona.name} argues for GTI.
+        </p>
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        {phase === "intro" ? (
+          <Intro micStatus={mic.status} onBegin={begin} />
+        ) : (
+          <div className="absolute inset-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_88%,transparent)]">
+            <Transcript
+              script={practiceScript}
+              phase={phase}
+              turnIndex={turnIndex}
+              wordsShown={wordsShown}
+              stage={stage}
+              onRestart={player.reset}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="relative mx-auto mt-4 h-32 w-full max-w-2xl shrink-0 overflow-hidden rounded-3xl border border-line bg-surface">
+        <VoiceGlow
+          look="dither"
+          cell={4}
+          level={player.getLevel}
+          mode={glowMode}
+          palette={PALETTES.spectrum}
+          lean={glowLean}
+          sensitivity={1.1}
+          reach={0.8}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+        <Dock phase={phase} stage={stage} speaker={speaker} micLive={micLive} onSkip={player.skip} onRestart={player.reset} />
+      </div>
+    </div>
+  );
+}
+
+function Intro({
+  micStatus,
+  onBegin,
+}: {
+  micStatus: ReturnType<typeof useMicLevel>["status"];
+  onBegin: (withMic: boolean) => void;
+}) {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto py-6">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-line bg-surface">
+          <Mark size={24} />
+        </div>
+        <h2 className="mt-4 font-display text-2xl font-medium tracking-tight">{persona.name}</h2>
+        <p className="mt-1 text-sm text-muted">{persona.role}</p>
+        <p className="mt-4 text-sm leading-[22px] text-fg-soft">{persona.style}</p>
+
+        <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={() => onBegin(true)}
+            className="w-full rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90 sm:w-auto"
+          >
+            Start with microphone
+          </button>
+          <button
+            type="button"
+            onClick={() => onBegin(false)}
+            className="w-full rounded-full border border-line px-4 py-2 text-sm text-fg transition-colors hover:bg-surface-hover sm:w-auto"
+          >
+            Watch the demo
+          </button>
+        </div>
+        <p className="mt-4 text-xs text-muted">
+          {micStatus === "denied"
+            ? "Microphone blocked. The demo will play without it."
+            : "Audio stays in your browser. Nothing is recorded or sent."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Dock({
+  phase,
+  stage,
+  speaker,
+  micLive,
+  onSkip,
+  onRestart,
+}: {
+  phase: Phase;
+  stage: Stage;
+  speaker?: "counsel" | "you";
+  micLive: boolean;
+  onSkip: () => void;
+  onRestart: () => void;
+}) {
+    const status =
+    phase === "intro"
+      ? micLive
+        ? "Listening…"
+        : "Ready when you are"
+      : phase === "done"
+        ? "Negotiation closed"
+        : stage === "thinking"
+          ? `${persona.name} is thinking…`
+          : stage === "listening"
+            ? "Your turn. Read the line aloud"
+            : speaker === "you"
+              ? "You"
+              : `${persona.name} is speaking…`;
+
+  return (
+    <div className="relative flex h-full flex-col justify-between p-4">
+      <p className="px-1 text-[15px] text-muted" aria-live="polite">
+        {status}
+      </p>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.06] py-1 pr-3 pl-1 text-sm text-fg-soft backdrop-blur-sm">
+          <span className="flex size-7 items-center justify-center rounded-full bg-white/[0.08]">
+            <Mark size={13} />
+          </span>
+          {persona.name}
+        </span>
+        {phase !== "intro" && (
+          <div className="flex items-center gap-2">
+            {phase === "running" && (
+              <button
+                type="button"
+                onClick={onSkip}
+                className="flex h-9 items-center gap-1.5 rounded-full border border-white/5 bg-white/[0.06] px-3.5 text-sm text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10"
+              >
+                Skip <kbd className="font-mono text-[11px] text-muted">space</kbd>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onRestart}
+              aria-label="Restart"
+              className="flex size-9 items-center justify-center rounded-full border border-white/5 bg-white/[0.06] text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+                <path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5h2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
