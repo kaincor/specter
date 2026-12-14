@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = { title: "How it works" };
 
-const ORIGINAL_REPO = "https://github.com/akshgarg7/Specter";
+const BACKEND_REPO = "https://github.com/akshgarg7/Specter";
 
 const STEPS = [
   {
@@ -59,7 +59,7 @@ export default function HowItWorksPage() {
 
       <Section title="Under the hood">
         <p className="text-sm leading-[22px] text-fg-soft">
-          The original Specter, built for a hackathon in October 2024, runs every case through the same pipeline.
+          Every case runs through the same pipeline.
         </p>
 
         <ol className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px]">
@@ -97,10 +97,10 @@ export default function HowItWorksPage() {
         </div>
       </Section>
 
-      <Section title="This version">
+      <Section title="This demo">
         <p className="text-sm leading-[22px] text-fg-soft">
-          This is a 2026 redesign of the frontend. It runs entirely in your browser on a fictional sample case, the
-          Granite Turbine × Ember Power merger, with no paid APIs behind it. Specter&rsquo;s side of the practice
+          This demo runs entirely in your browser on a fictional sample case, the Granite Turbine × Ember Power merger,
+          so you can try it without any API keys. Specter&rsquo;s side of the practice
           conversation is scripted from a sample run. Your microphone is real.
         </p>
 
@@ -135,11 +135,10 @@ lit = density > BAYER[(row & 3) * 4 + (col & 3)];`}</Code>
 
       <Section title="Credits">
         <p className="text-sm leading-[22px] text-fg-soft">
-          Specter placed second at the Pear VC × OpenAI hackathon in October 2024. It was built by Aksh Garg, Michael
-          Zhang, Evelyn Tran, Emily Tran and Kai Sempa. Kai designed and built the original frontend and did this
-          redesign. The original code is on{" "}
+          Specter placed second at the Pear VC × OpenAI hackathon. It was built by Aksh Garg, Michael Zhang, Evelyn
+          Tran, Emily Tran and Kai Sempa, with design and frontend by Kai. The backend and retrieval engine are on{" "}
           <a
-            href={ORIGINAL_REPO}
+            href={BACKEND_REPO}
             target="_blank"
             rel="noreferrer"
             className="text-fg underline decoration-line underline-offset-4 transition-colors hover:decoration-fg-soft"
