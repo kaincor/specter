@@ -50,7 +50,7 @@ export function Transcript({ script, phase, turnIndex, wordsShown, stage, onRest
             <p className={`mb-1.5 font-mono text-[11px] tracking-wide uppercase ${isCounsel ? "text-counsel" : "text-you"}`}>
               {isCounsel ? persona.name : "You"}
             </p>
-            <p className="font-display text-base leading-relaxed font-medium tracking-tight text-balance md:text-lg">
+            <p className="font-display text-base font-medium leading-relaxed tracking-tight text-balance md:text-lg">
               {isCurrent
                 ? words.map((word, w) =>
                     w < wordsShown ? (
@@ -73,7 +73,7 @@ export function Transcript({ script, phase, turnIndex, wordsShown, stage, onRest
       {phase === "done" && (
         <li className="word-in rounded-2xl border border-line bg-surface p-6">
           <p className="font-mono text-[11px] tracking-wide text-muted uppercase">Outcome</p>
-          <p className="mt-2 font-display text-5xl font-medium tracking-tight">{practiceOutcome.split}</p>
+          <p className="mt-2 font-display text-5xl font-semibold tracking-tight">{practiceOutcome.split}</p>
           <p className="mt-1 text-sm text-emerald-300">{practiceOutcome.verdict}</p>
           <ul className="mt-4 grid gap-1.5 text-sm text-fg-soft sm:grid-cols-2">
             {practiceOutcome.terms.map((term) => (

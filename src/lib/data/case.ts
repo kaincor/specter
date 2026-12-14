@@ -31,6 +31,12 @@ export const sampleCase = {
     { name: "EPS patent schedule.xlsx", size: "88 KB", pages: 1 },
     { name: "Board memo on leadership.docx", size: "61 KB", pages: 4 },
   ],
+  /** Starter questions for the practice room, each tied to one of the documents */
+  askAbout: [
+    { question: "What does section 4.2 of the term sheet actually commit EPS to on board seats?", source: "Term sheet draft v3.pdf" },
+    { question: "Which of our 41 storage patents would GTI find hardest to design around?", source: "EPS patent schedule.xlsx" },
+    { question: "Quiz me: what does the board memo say we give up if we accept a single CEO?", source: "Board memo on leadership.docx" },
+  ],
 } as const;
 
 export type SampleCase = typeof sampleCase;

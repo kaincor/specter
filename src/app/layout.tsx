@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Inter_Tight, Roboto_Mono } from "next/font/google";
+import { Liter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
-
-const robotoMono = Roboto_Mono({
-  variable: "--font-roboto-mono",
+// The one typeface. Liter has a single weight, so weights are expressed as opacity (see globals.css)
+const liter = Liter({
+  variable: "--font-liter",
   subsets: ["latin"],
   weight: "400",
 });
@@ -32,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${interTight.variable} ${robotoMono.variable} h-full antialiased`}
+      className={`${liter.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">{children}</body>
     </html>

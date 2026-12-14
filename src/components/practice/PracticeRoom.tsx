@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { VoiceGlow, PALETTES, type GlowMode } from "@/components/voice-glow";
 import { useMicLevel } from "@/lib/audio/useMicLevel";
 import { persona, practiceScript } from "@/lib/data/practice";
-import { sampleCase } from "@/lib/data/case";
 import { useScriptPlayer, type Phase, type Stage } from "./useScriptPlayer";
 import { Transcript } from "./Transcript";
 import { Mark } from "@/components/shell/Mark";
+import { DocumentsReady } from "./DocumentsReady";
 
 export function PracticeRoom() {
   const mic = useMicLevel();
   const micLive = mic.status === "live";
   const player = useScriptPlayer(practiceScript, { micLive, getMicLevel: mic.getLevel });
+  const [docsNoteOpen, setDocsNoteOpen] = useState(true);
   const { phase, turnIndex, wordsShown, stage } = player;
 
   const speaker = phase === "running" ? practiceScript[turnIndex]?.speaker : undefined;
@@ -30,6 +31,10 @@ export function PracticeRoom() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Escape") {
+        setDocsNoteOpen(false);
+        return;
+      }
       if (e.code !== "Space" || e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       player.skip();
@@ -46,10 +51,7 @@ export function PracticeRoom() {
   return (
     <div className="flex h-[calc(100dvh-9rem)] min-h-[32rem] flex-col md:h-auto md:min-h-0 md:flex-1">
       <div className="shrink-0">
-        <h1 className="font-display text-4xl leading-[1.15] font-medium tracking-tight">Practice</h1>
-        <p className="mt-3 text-sm leading-[22px] text-fg-soft">
-          {sampleCase.shortTitle}. You represent EPS; {persona.name} argues for GTI.
-        </p>
+        <h1 className="font-display text-4xl font-semibold leading-[1.15] tracking-tight">Practice</h1>
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -69,19 +71,29 @@ export function PracticeRoom() {
         )}
       </div>
 
-      <div className="relative mx-auto mt-4 h-32 w-full max-w-2xl shrink-0 overflow-hidden rounded-3xl border border-line bg-surface">
-        <VoiceGlow
-          look="dither"
-          cell={4}
-          level={player.getLevel}
-          mode={glowMode}
-          palette={PALETTES.spectrum}
-          lean={glowLean}
-          sensitivity={1.1}
-          reach={0.8}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        />
-        <Dock phase={phase} stage={stage} speaker={speaker} micLive={micLive} onSkip={player.skip} onRestart={player.reset} />
+      <div className="relative mx-auto mt-4 w-full max-w-2xl shrink-0">
+        <DocumentsReady open={docsNoteOpen && phase === "intro"} onClose={() => setDocsNoteOpen(false)} />
+        <div className="relative z-10 h-32 overflow-hidden rounded-3xl border border-line bg-surface">
+          <VoiceGlow
+            look="dither"
+            cell={4}
+            level={player.getLevel}
+            mode={glowMode}
+            palette={PALETTES.spectrum}
+            lean={glowLean}
+            sensitivity={1.1}
+            reach={0.8}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
+          <Dock
+            phase={phase}
+            stage={stage}
+            speaker={speaker}
+            micLive={micLive}
+            onSkip={player.skip}
+            onRestart={player.reset}
+          />
+        </div>
       </div>
     </div>
   );
@@ -95,16 +107,14 @@ function Intro({
   onBegin: (withMic: boolean) => void;
 }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto py-6">
-      <div className="w-full max-w-md text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-line bg-surface">
-          <Mark size={24} />
+    <div className="absolute inset-0 flex overflow-y-auto py-6">
+      <div className="m-auto w-full max-w-md text-center">
+        <div className="flex justify-center">
+          <Mark size={36} blinkDelay={-2.4} />
         </div>
-        <h2 className="mt-4 font-display text-2xl font-medium tracking-tight">{persona.name}</h2>
-        <p className="mt-1 text-sm text-muted">{persona.role}</p>
-        <p className="mt-4 text-sm leading-[22px] text-fg-soft">{persona.style}</p>
+        <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">{persona.name}</h2>
 
-        <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
           <button
             type="button"
             onClick={() => onBegin(true)}
@@ -145,7 +155,7 @@ function Dock({
   onSkip: () => void;
   onRestart: () => void;
 }) {
-    const status =
+  const status =
     phase === "intro"
       ? micLive
         ? "Listening…"
@@ -168,7 +178,7 @@ function Dock({
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.06] py-1 pr-3 pl-1 text-sm text-fg-soft backdrop-blur-sm">
           <span className="flex size-7 items-center justify-center rounded-full bg-white/[0.08]">
-            <Mark size={13} />
+            <Mark size={13} blinkDelay={-4.9} />
           </span>
           {persona.name}
         </span>
@@ -190,7 +200,13 @@ function Dock({
               className="flex size-9 items-center justify-center rounded-full border border-white/5 bg-white/[0.06] text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10"
             >
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5h2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5h2.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </button>
           </div>

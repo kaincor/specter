@@ -5,7 +5,7 @@ export default function UploadPage() {
   return (
     <div className="max-w-3xl">
       <p className="font-mono text-xs tracking-wide text-muted uppercase">{sampleCase.client.role}</p>
-      <h1 className="mt-3 font-display text-4xl leading-[1.15] font-medium tracking-tight">{sampleCase.title}</h1>
+      <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.15] tracking-tight">{sampleCase.title}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-[22px] text-fg-soft">{sampleCase.summary}</p>
 
       <section className="mt-10">

@@ -21,7 +21,7 @@ export function Sidebar() {
     <aside className="relative z-10 flex shrink-0 flex-col gap-6 px-4 pt-6 pb-4 md:sticky md:top-0 md:h-dvh md:w-60 md:gap-8 md:px-5">
       <Link href="/" className="flex items-center gap-2.5 px-1.5">
         <Mark />
-        <span className="font-display text-lg font-medium tracking-tight">Specter</span>
+        <span className="font-display text-lg font-semibold tracking-tight">Specter</span>
       </Link>
 
       <nav className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">

@@ -22,6 +22,10 @@ export type VoiceGlowProps = {
   sensitivity?: number;
   /** Tallest the glow gets, as a fraction of the canvas height. */
   reach?: number;
+  /** Levels below this are treated as silence (a noise gate). */
+  threshold?: number;
+  /** Half-width of the dither beam at rest, as a fraction of the width. It narrows as it gets louder. */
+  spread?: number;
   className?: string;
 };
 
@@ -76,24 +80,21 @@ export function VoiceGlow({
   lean = 0,
   sensitivity = 1,
   reach = 0.9,
+  threshold = 0.04,
+  spread = 0.36,
   className,
 }: VoiceGlowProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const propsRef = useRef({ level, mode, look, cell, palette, lean, sensitivity, reach });
+  const propsRef = useRef({ level, mode, look, cell, palette, lean, sensitivity, reach, threshold, spread });
 
   useEffect(() => {
-    propsRef.current = { level, mode, look, cell, palette, lean, sensitivity, reach };
-  }, [level, mode, look, cell, palette, lean, sensitivity, reach]);
+    propsRef.current = { level, mode, look, cell, palette, lean, sensitivity, reach, threshold, spread };
+  }, [level, mode, look, cell, palette, lean, sensitivity, reach, threshold, spread]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-
-    // Low-resolution buffer the dither look samples from
-    const small = document.createElement("canvas");
-    const smallCtx = small.getContext("2d", { willReadFrequently: true });
-    if (!smallCtx) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -154,7 +155,9 @@ export function VoiceGlow({
       const dt = Math.min(0.05, (now - lastNow) / 1000);
       lastNow = now;
 
-      const raw = clamp01((p.level?.() ?? 0) * p.sensitivity);
+      // Gate out room noise, then rescale what's left back to 0–1
+      const input = clamp01((p.level?.() ?? 0) * p.sensitivity);
+      const raw = input <= p.threshold ? 0 : (input - p.threshold) / (1 - p.threshold);
       // Fast attack, quick-ish release, so syllables punch and pauses fall away
       f.level += (raw - f.level) * (raw > f.level ? 0.45 : 0.14);
       f.churn += dt * (0.6 + f.level * 9);
@@ -181,22 +184,11 @@ export function VoiceGlow({
 
       if (p.look === "dither") {
         const cellPx = Math.max(2, Math.round(p.cell * dpr));
-        const cols = Math.ceil(canvas.width / cellPx);
-        const rows = Math.ceil(canvas.height / cellPx);
-        if (small.width !== cols || small.height !== rows) {
-          small.width = cols;
-          small.height = rows;
-        }
-        // Paint the light at one pixel per cell
-        smallCtx.setTransform(cols / width, 0, 0, rows / height, 0, 0);
-        smallCtx.clearRect(0, 0, width, height);
-        paint(smallCtx, width, height, f, false);
-
         if (!output || !pixels) {
           output = ctx.createImageData(canvas.width, canvas.height);
           pixels = new Uint32Array(output.data.buffer);
         }
-        ditherInto(smallCtx.getImageData(0, 0, cols, rows).data, cols, rows, cellPx, pixels, canvas.width, canvas.height);
+        beamInto(pixels, canvas.width, canvas.height, cellPx, f, p.spread);
         ctx.putImageData(output, 0, 0);
       } else {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -266,51 +258,81 @@ function paint(ctx: CanvasRenderingContext2D, width: number, height: number, f: 
 }
 
 /**
- * Turns the low-resolution light into square pixels. Each cell is lit or dark,
- * decided by its brightness against an ordered threshold, so the light thins out
- * into a stipple as it fades. Lit cells take the light's hue at full strength.
+ * The dither look: one beam of square pixels centred on the voice.
+ * At rest it's a dotted line along the bottom edge. As the level rises it swells into a
+ * raised-cosine dome that grows taller and more peaked the louder it gets, with a
+ * travelling ripple and ragged columns along its crest. Pixels are dense at the base and
+ * stipple out toward the top; the hue runs across the width, whitens at the core and
+ * shifts toward the last palette colour near the crest. While thinking, the light gathers
+ * into a narrow beam that travels side to side.
  */
-function ditherInto(
-  src: Uint8ClampedArray,
-  cols: number,
-  rows: number,
-  cellPx: number,
-  out: Uint32Array,
-  outW: number,
-  outH: number,
-) {
+function beamInto(out: Uint32Array, outW: number, outH: number, cellPx: number, f: Frame, spreadSetting: number) {
   out.fill(0);
   const gap = Math.max(1, Math.round(cellPx * 0.25));
   const dot = cellPx - gap;
+  const cols = Math.ceil(outW / cellPx);
+  const rows = Math.ceil(outH / cellPx);
+  const maxRows = rows * f.reach;
 
-  for (let cy = 0; cy < rows; cy++) {
-    for (let cx = 0; cx < cols; cx++) {
-      const i = (cy * cols + cx) * 4;
-      const a = src[i + 3];
-      if (a === 0) continue;
-      const r = src[i];
-      const g = src[i + 1];
-      const b = src[i + 2];
-      const peak = Math.max(r, g, b);
-      if (peak === 0) continue;
+  const level = f.level;
+  const voice = 1 - f.sweep * 0.85;
+  const centre = 0.5 + f.lean * 0.3;
+  const spread = spreadSetting * (1.2 - 0.45 * level);
+  const beamAt = 0.5 + 0.42 * Math.sin(f.t * 1.6);
+  const crest = f.colors[f.colors.length - 1];
 
-      const brightness = Math.pow((a / 255) * (peak / 255), 0.85);
-      if (brightness <= BAYER[(cy & 3) * 4 + (cx & 3)]) continue;
+  for (let cx = 0; cx < cols; cx++) {
+    const u = (cx + 0.5) / cols;
+    const d = (u - centre) / spread;
+    const dome = Math.abs(d) < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0;
+    const ripple = f.still ? 0.5 : 0.5 + 0.5 * Math.sin(u * 19 - f.t * 2.4);
+    const ragged = f.still ? 0.5 : noise1(f.churn * 1.7 + cx * 0.45);
 
-      // Push the hue to full strength, keeping a little of the falloff
-      const boost = (255 / peak) * (0.7 + 0.3 * brightness);
-      const color =
-        ((255 << 24) | (Math.min(255, b * boost) << 16) | (Math.min(255, g * boost) << 8) | Math.min(255, r * boost)) >>> 0;
+    let h = level * voice * (dome * (0.72 + 0.4 * ragged) + 0.1 * ripple * (0.4 + 0.6 * dome));
+    for (const b of f.bursts) h += b.amp * 0.4 * voice * bell(u - b.u, 0.06);
+    if (f.sweep > 0.01) {
+      const bd = (u - beamAt) / 0.14;
+      if (Math.abs(bd) < 1) h += f.sweep * (0.32 + 0.1 * ragged) * (0.5 + 0.5 * Math.cos(Math.PI * bd));
+    }
 
+    const colRows = h * maxRows;
+    const lobe = lobeColor(f.colors, u);
+    const core = bell(u - centre, spread * 0.35) * level * voice;
+    // The bottom line is always there: dotted when quiet, solid under the beam
+    const lineDensity = 0.35 + 0.65 * Math.min(1, colRows / 3 + level * 0.5);
+    const top = Math.min(rows, Math.max(1, Math.ceil(colRows)));
+
+    for (let cy = 0; cy < top; cy++) {
+      const frac = colRows > 0 ? cy / colRows : 1;
+      const density = cy === 0 ? lineDensity : Math.pow(Math.max(0, 1 - frac), 0.6);
+      if (density <= BAYER[(cy & 3) * 4 + (cx & 3)]) continue;
+
+      const white = core * (1 - frac) * 0.65;
+      const toCrest = frac > 0.55 ? Math.min(1, (frac - 0.55) / 0.45) * 0.5 : 0;
+      const shade = 0.6 + 0.4 * density;
+      const r = ((lobe[0] * (1 - toCrest) + crest[0] * toCrest) * (1 - white) + 255 * white) * shade;
+      const g = ((lobe[1] * (1 - toCrest) + crest[1] * toCrest) * (1 - white) + 255 * white) * shade;
+      const b = ((lobe[2] * (1 - toCrest) + crest[2] * toCrest) * (1 - white) + 255 * white) * shade;
+      const color = ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
+
+      // Squares sit on the bottom edge and stack upward
       const x0 = cx * cellPx;
-      const y0 = cy * cellPx;
       const x1 = Math.min(outW, x0 + dot);
-      const y1 = Math.min(outH, y0 + dot);
-      for (let y = y0; y < y1; y++) {
-        out.fill(color, y * outW + x0, y * outW + x1);
-      }
+      const y1 = outH - cy * cellPx;
+      const y0 = Math.max(0, y1 - dot);
+      for (let y = y0; y < y1; y++) out.fill(color, y * outW + x0, y * outW + x1);
     }
   }
+}
+
+/** The palette read as a smooth gradient across the width, 0–1. */
+function lobeColor(colors: Rgb[], u: number): Rgb {
+  const x = u * (colors.length - 1);
+  const i = Math.min(colors.length - 2, Math.floor(x));
+  const t = x - i;
+  const a = colors[i];
+  const b = colors[i + 1];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 function drawBand(

@@ -17,9 +17,39 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), -apple-system, system-ui, sans-serif;
-  --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
+  --font-sans: var(--font-liter), -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
+}
+
+/*
+  Liter comes in one weight, so weight is shown as opacity instead:
+  the heavier the weight, the more solid the letters. Only the glyphs fade,
+  never the element, so buttons and backgrounds keep their full colour.
+*/
+:root {
+  font-synthesis: none;
+  --ink: 74%;
+}
+
+.font-light {
+  --ink: 52%;
+}
+.font-normal {
+  --ink: 74%;
+}
+.font-medium {
+  --ink: 88%;
+}
+.font-semibold,
+.font-bold {
+  --ink: 100%;
+}
+
+*,
+::before,
+::after {
+  -webkit-text-fill-color: color-mix(in srgb, currentColor var(--ink), transparent);
 }
 
 body {
@@ -44,6 +74,42 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .word-in {
+    animation: none;
+  }
+}
+
+/*
+  Specter's eye. Over a 7s cycle: one blink, a long look, then a double blink.
+  Each blink closes quickly (~120ms) and opens a little slower, down to the
+  thin sliver of the logo's blink state (12.5% of the open height).
+*/
+@keyframes specter-blink {
+  0%,
+  38%,
+  44%,
+  80%,
+  85%,
+  89.5%,
+  100% {
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  39.7%,
+  81.7%,
+  86.8% {
+    transform: scaleY(0.125);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+.specter-eye {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: specter-blink 7s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specter-eye {
     animation: none;
   }
 }
