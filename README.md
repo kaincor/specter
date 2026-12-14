@@ -4,6 +4,8 @@ Negotiation prep for lawyers. You bring the case, Specter finds the precedents t
 
 Specter placed **2nd at the Pear VC × OpenAI hackathon**. This repo is its frontend, set up to run entirely in the browser on a fictional sample case so anyone can try it without API keys. The backend and retrieval engine are at [github.com/akshgarg7/Specter](https://github.com/akshgarg7/Specter).
 
+**Try it:** [specter-ten-teal.vercel.app](https://specter-ten-teal.vercel.app)
+
 ## How it works
 
 ![Past cases and the current case feed retrieval, which seeds 100 simulated negotiations that build an opposing counsel persona you negotiate against by voice](src/assets/diagrams/pipeline.png)
