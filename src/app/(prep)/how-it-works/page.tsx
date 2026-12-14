@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
+import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import type { ReactNode } from "react";
 import pipelineDiagram from "@/assets/diagrams/pipeline.png";
 import retrievalDiagram from "@/assets/diagrams/retrieval.png";
@@ -37,7 +38,7 @@ const LINK = "text-fg underline decoration-line underline-offset-4 transition-co
 
 export default function HowItWorksPage() {
   return (
-    <div className="max-w-3xl">
+    <ScrollReveal className="max-w-3xl">
       <h1 className="font-display text-4xl font-semibold leading-[1.15] tracking-tight">How it works</h1>
       <p className="mt-3 max-w-2xl text-sm leading-[22px] text-fg-soft">
         Specter helps lawyers prepare for a negotiation. You bring the case, it studies how deals like yours have gone
@@ -256,7 +257,7 @@ lit = density > BAYER[(row & 3) * 4 + (col & 3)];`}</Code>
           .
         </p>
       </Section>
-    </div>
+    </ScrollReveal>
   );
 }
 
@@ -271,7 +272,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Stage({ n, title, children }: { n?: string; title: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div data-reveal className="rounded-2xl border border-line bg-surface p-4">
       <p className="flex items-baseline gap-2 text-sm font-medium">
         {n && <span className="font-mono text-[11px] text-muted">{n}</span>}
         {title}
@@ -313,6 +314,7 @@ function Diagram({ src, alt }: { src: StaticImageData; alt: string }) {
       href={src.src}
       target="_blank"
       rel="noreferrer"
+      data-reveal
       className="group relative my-8 block"
     >
       <Image src={src} alt={alt} sizes="(min-width: 768px) 768px, 100vw" className="h-auto w-full" />
