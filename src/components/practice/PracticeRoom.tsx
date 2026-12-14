@@ -9,6 +9,7 @@ import { useScriptPlayer, type Phase, type Stage } from "./useScriptPlayer";
 import { Transcript } from "./Transcript";
 import { Mark } from "@/components/shell/Mark";
 import { DocumentsReady } from "./DocumentsReady";
+import { ScrollReveal } from "@/components/motion/ScrollReveal";
 
 export function PracticeRoom() {
   const mic = useMicLevel();
@@ -50,10 +51,8 @@ export function PracticeRoom() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[32rem] flex-col md:h-auto md:min-h-0 md:flex-1">
-      <div className="shrink-0">
-        <h1 className="font-display text-4xl font-semibold leading-[1.15] tracking-tight">Practice</h1>
-      </div>
+    <ScrollReveal className="flex h-[calc(100dvh-9rem)] min-h-[32rem] flex-col md:h-auto md:min-h-0 md:flex-1">
+      <h1 className="sr-only">Practice</h1>
 
       <div className="relative min-h-0 flex-1">
         {phase === "intro" ? (
@@ -70,7 +69,7 @@ export function PracticeRoom() {
         )}
       </div>
 
-      <div className="relative mx-auto mt-4 w-full max-w-2xl shrink-0">
+      <div data-reveal className="relative mx-auto mt-4 w-full max-w-2xl shrink-0">
         <DocumentsReady open={docsNoteOpen && phase === "intro"} onClose={() => setDocsNoteOpen(false)} />
         <div className="relative z-10 h-32 overflow-hidden rounded-3xl border border-line bg-surface">
           <VoiceDither
@@ -93,7 +92,7 @@ export function PracticeRoom() {
           />
         </div>
       </div>
-    </div>
+    </ScrollReveal>
   );
 }
 
@@ -107,12 +106,12 @@ function Intro({
   return (
     <div className="absolute inset-0 flex overflow-y-auto py-6">
       <div className="m-auto w-full max-w-md text-center">
-        <div className="flex justify-center">
+        <div data-reveal className="flex justify-center">
           <Mark size={36} blinkDelay={-2.4} />
         </div>
         <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">{persona.name}</h2>
 
-        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+        <div data-reveal className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
           <button
             type="button"
             onClick={() => onBegin(false)}

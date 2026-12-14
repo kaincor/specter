@@ -24,9 +24,12 @@ export function ScrollReveal({ children, className }: { children: ReactNode; cla
       return;
     }
 
-    // The outermost matching blocks only, so a card and the text inside it move as one
+    // The outermost matching blocks only, so a card and the text inside it move as one.
+    // Text only screen readers see has nothing to fade, so it doesn't take a slot in the stagger.
     const blocks = Array.from(root.querySelectorAll<HTMLElement>(BLOCKS)).filter(
-      (el) => !el.parentElement?.closest(BLOCKS) || !root.contains(el.parentElement.closest(BLOCKS)),
+      (el) =>
+        !el.classList.contains("sr-only") &&
+        (!el.parentElement?.closest(BLOCKS) || !root.contains(el.parentElement.closest(BLOCKS))),
     );
     for (const el of blocks) el.classList.add("reveal");
     root.dataset.ready = "";
