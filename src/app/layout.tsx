@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s · Specter",
   },
   description:
-    "Negotiation prep for lawyers: find the precedents, simulate the negotiation, then practise it out loud against an AI opposing counsel.",
+    "Negotiation prep for lawyers: find the precedents, simulate the negotiation, then practice it out loud against an AI opposing counsel.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

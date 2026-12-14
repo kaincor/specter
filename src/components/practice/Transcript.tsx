@@ -141,7 +141,7 @@ export function Transcript({ script, phase, turnIndex, wordsShown, stage, onRest
                   onClick={onRestart}
                   className="rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
                 >
-                  Practise again
+                  Practice again
                 </button>
                 <Link
                   href="/results"

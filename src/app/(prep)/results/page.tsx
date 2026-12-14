@@ -14,7 +14,7 @@ export default function ResultsPage() {
         href="/practice"
         className="mt-8 inline-block rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
       >
-        Practise against opposing counsel
+        Practice against opposing counsel
       </Link>
     </div>
   );

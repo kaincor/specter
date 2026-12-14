@@ -119,23 +119,23 @@ function Intro({
         <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
           <button
             type="button"
-            onClick={() => onBegin(true)}
-            className="w-full rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90 sm:w-auto"
-          >
-            Start with microphone
-          </button>
-          <button
-            type="button"
             onClick={() => onBegin(false)}
-            className="w-full rounded-full border border-line px-4 py-2 text-sm text-fg transition-colors hover:bg-surface-hover sm:w-auto"
+            className="w-full rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90 sm:w-auto"
           >
             Watch the demo
           </button>
+          <button
+            type="button"
+            onClick={() => onBegin(true)}
+            className="w-full rounded-full border border-line px-4 py-2 text-sm text-fg transition-colors hover:bg-surface-hover sm:w-auto"
+          >
+            Read your lines aloud
+          </button>
         </div>
-        <p className="mt-4 text-xs text-muted">
+        <p className="mx-auto mt-4 max-w-sm text-xs leading-5 text-muted">
           {micStatus === "denied"
             ? "Microphone blocked. The demo will play without it."
-            : "Audio stays in your browser. Nothing is recorded or sent."}
+            : `${persona.name}'s replies are scripted. Your mic only moves the visualiser and your own lines, and the audio never leaves your browser.`}
         </p>
       </div>
     </div>
