@@ -222,12 +222,17 @@ const db = 20 * Math.log10(rms + 1e-8);
 const level = (db - FLOOR_DB) / (CEIL_DB - FLOOR_DB); // -58 dB → 0, -16 dB → 1`}</Code>
           </Stage>
           <Stage title="Drawing the dither">
-            The voice box is a canvas, redrawn every frame. The level rises fast and falls slowly, then shapes a
-            raised-cosine dome centred on whoever has the floor. Each column is filled with square pixels through a 4×4
-            Bayer matrix, so the beam is dense at the base and stipples out toward its crest.
-            <Code>{`const dome = Math.abs(d) < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0;
-const height = level * dome * maxRows;
-lit = density > BAYER[(row & 3) * 4 + (col & 3)];`}</Code>
+            The voice box is a remix of the dither look from{" "}
+            <a href="https://libraries.dev/voice" target="_blank" rel="noreferrer" className={LINK}>
+              Voice Glow
+            </a>{" "}
+            by Jakub Antalik. Seven soft lobes of colour rise from the bottom edge and slide sideways as the voice comes
+            in. The glow is sampled on a grid, and a 4×4 Bayer matrix decides which cells light up, so it&rsquo;s dense at
+            the base and scatters toward the top. Each cell is a slanted parallelogram, cut at the angle of the Specter
+            mark.
+            <Code>{`const v = Math.min(1, Math.pow(glow, 0.65) * 1.15);
+const lit = v >= BAYER[(row & 3) * 4 + (col & 3)] * 0.92 + 0.03;
+if (lit) drawCell(x, y, size); // the slanted Specter cell`}</Code>
           </Stage>
           <Stage title="Speaking without a voice">
             When there&rsquo;s no microphone, Specter&rsquo;s lines still need to move the beam like speech. Each word is

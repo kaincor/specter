@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { VoiceGlow, PALETTES, type GlowMode } from "@/components/voice-glow";
+import Link from "next/link";
+import { VoiceDither, type GlowMode } from "@/components/voice-glow";
 import { useMicLevel, type MicStatus } from "@/lib/audio/useMicLevel";
 import { persona, practiceScript } from "@/lib/data/practice";
 import { useScriptPlayer, type Phase, type Stage } from "./useScriptPlayer";
@@ -72,23 +73,18 @@ export function PracticeRoom() {
       <div className="relative mx-auto mt-4 w-full max-w-2xl shrink-0">
         <DocumentsReady open={docsNoteOpen && phase === "intro"} onClose={() => setDocsNoteOpen(false)} />
         <div className="relative z-10 h-32 overflow-hidden rounded-3xl border border-line bg-surface">
-          <VoiceGlow
-            look="dither"
-            cell={4}
+          <VoiceDither
             level={player.getLevel}
             mode={glowMode}
-            palette={PALETTES.spectrum}
             lean={glowLean}
             sensitivity={1.1}
-            reach={0.8}
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            className="pointer-events-none absolute inset-0"
           />
           <Dock
             phase={phase}
             stage={stage}
             speaker={speaker}
             micStatus={mic.status}
-            onSkip={player.skip}
             onToggleMic={() => (micLive ? mic.stop() : void mic.start())}
             onEnd={() => {
               mic.stop();
@@ -147,7 +143,6 @@ function Dock({
   stage,
   speaker,
   micStatus,
-  onSkip,
   onToggleMic,
   onEnd,
 }: {
@@ -155,7 +150,6 @@ function Dock({
   stage: Stage;
   speaker?: "counsel" | "you";
   micStatus: MicStatus;
-  onSkip: () => void;
   onToggleMic: () => void;
   onEnd: () => void;
 }) {
@@ -185,18 +179,19 @@ function Dock({
         {status}
       </p>
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.06] py-1 pr-3 pl-1 text-sm text-fg-soft backdrop-blur-sm">
-          <span className="flex size-7 items-center justify-center rounded-full bg-white/[0.08]">
-            <Mark size={13} blinkDelay={-4.9} />
-          </span>
-          {persona.name}
-        </span>
+        <Link href="/" aria-label="Upload documents" title="Upload documents" className={`${ROUND} group size-9`}>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            aria-hidden
+            className="transition-transform duration-200 group-hover:rotate-90"
+          >
+            <path d="M6 1.5v9M1.5 6h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </Link>
         <div className="flex items-center gap-2">
-          {phase === "running" && (
-            <button type="button" onClick={onSkip} className={`${ROUND} h-9 gap-1.5 px-3.5 text-sm`}>
-              Skip <kbd className="font-mono text-[11px] text-muted">space</kbd>
-            </button>
-          )}
           <button
             type="button"
             onClick={onToggleMic}

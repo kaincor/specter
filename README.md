@@ -34,10 +34,10 @@ The sample matter is a fictional merger between Granite Turbine Industries and E
 
 ## The voice visualiser
 
-Practice is built around a dithered voice visualiser, drawn on a canvas with no animation libraries.
+Practice is built around a dithered voice visualiser, drawn on a canvas with no animation libraries. It's a remix of the dither look from [Voice Glow](https://libraries.dev/voice) by Jakub Antalik (MIT), with its square pixels swapped for a slanted cell cut at the same angle as the Specter mark.
 
 - **Listening:** the microphone feeds a Web Audio analyser. Each frame, the loudness is turned into decibels and mapped onto a 0–1 level, with a gate so room noise reads as silence. Audio never leaves the browser.
-- **Drawing:** the level shapes a raised-cosine dome centred on whoever is speaking. It's drawn as a soft coloured haze with square pixels over it, filled through a 4×4 Bayer matrix so the dome is dense at the base and stipples out toward its crest.
+- **Drawing:** seven soft lobes of colour rise from the bottom edge and slide sideways as the voice comes in, with a bright line riding their crest. The glow is sampled on a grid, and each cell is switched on or off by a 4×4 Bayer matrix, so it's dense at the base and scatters toward the top. While Specter is thinking, the lobes gather into one beam that sweeps side to side.
 - **Without a mic:** Specter's lines still move it like speech. Each word is timed by its syllables, given an attack and a decay, stressed on longer words and paused at punctuation.
 
 In this demo, Specter's replies are scripted from a sample run. The mic drives the visualiser and reveals your own lines as you read them.
