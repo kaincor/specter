@@ -50,7 +50,7 @@ In this demo, Specter's replies are scripted from a sample run. The mic drives t
 - Michael Zhang
 - Evelyn Tran
 - Emily Tran
-- Kai Sempa, design and frontend
+- Kai Ssempa, design and frontend
 
 ## Running it
 
