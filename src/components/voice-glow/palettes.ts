@@ -5,8 +5,8 @@ export const PALETTES = {
   counsel: ["#3d3dff", "#6a4bff", "#2f8bff", "#38d9ff", "#2f8bff", "#6a4bff", "#3d3dff"],
   /** Warm ambers and corals */
   you: ["#ff6a3d", "#ff4f6d", "#ffa347", "#ffd27a", "#ffa347", "#ff4f6d", "#ff6a3d"],
-  /** A full rainbow across the width, warm at the edges */
-  spectrum: ["#ff7a2f", "#ffc93c", "#3ddc84", "#4aa8ff", "#7b5cff", "#d14bff", "#ff4f6d"],
+  /** A soft spectrum across the width, warm at the edges */
+  spectrum: ["#e8894f", "#7fd197", "#64a0ff", "#8c80ff", "#b47dff", "#e872c4", "#ff8a4d"],
 } as const;
 
 export const DEFAULT_PALETTE: readonly string[] = PALETTES.spectrum;

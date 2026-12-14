@@ -81,7 +81,7 @@ export function VoiceGlow({
   sensitivity = 1,
   reach = 0.9,
   threshold = 0.04,
-  spread = 0.36,
+  spread = 0.42,
   className,
 }: VoiceGlowProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -102,8 +102,7 @@ export function VoiceGlow({
     let height = 0;
     let dpr = 1;
     let sizedFor: GlowLook | null = null;
-    let output: ImageData | null = null;
-    let pixels: Uint32Array | null = null;
+    let layers: DitherLayers | null = null;
 
     const resize = () => {
       const { look: currentLook } = propsRef.current;
@@ -113,8 +112,7 @@ export function VoiceGlow({
       height = canvas.clientHeight;
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
-      output = null;
-      pixels = null;
+      layers = null;
       sizedFor = currentLook;
     };
     const observer = new ResizeObserver(resize);
@@ -184,12 +182,8 @@ export function VoiceGlow({
 
       if (p.look === "dither") {
         const cellPx = Math.max(2, Math.round(p.cell * dpr));
-        if (!output || !pixels) {
-          output = ctx.createImageData(canvas.width, canvas.height);
-          pixels = new Uint32Array(output.data.buffer);
-        }
-        beamInto(pixels, canvas.width, canvas.height, cellPx, f, p.spread);
-        ctx.putImageData(output, 0, 0);
+        if (!layers || layers.cellPx !== cellPx) layers = makeLayers(canvas.width, canvas.height, cellPx);
+        if (layers) drawBeam(ctx, layers, f, p.spread);
       } else {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
@@ -257,72 +251,174 @@ function paint(ctx: CanvasRenderingContext2D, width: number, height: number, f: 
   ctx.fillRect(0, height - 1.5, width, 1.5);
 }
 
+/** Offscreen buffers for the dither look, rebuilt whenever the canvas or cell size changes. */
+type DitherLayers = {
+  cellPx: number;
+  cols: number;
+  rows: number;
+  /** Square pixels at full resolution */
+  dots: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; image: ImageData; data: Uint32Array };
+  /** The haze behind them, a few cells per pixel, smoothed when it's scaled up */
+  haze: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; image: ImageData; data: Uint32Array };
+  heights: Float32Array;
+};
+
+/** Haze pixels are this many cells across, so scaling them up blurs them for free. */
+const HAZE_CELLS = 3;
+
+function makeLayers(width: number, height: number, cellPx: number): DitherLayers | null {
+  const cols = Math.ceil(width / cellPx);
+  const rows = Math.ceil(height / cellPx);
+  const buffer = (w: number, h: number) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const image = ctx.createImageData(w, h);
+    return { canvas, ctx, image, data: new Uint32Array(image.data.buffer) };
+  };
+  const dots = buffer(width, height);
+  const haze = buffer(Math.ceil(cols / HAZE_CELLS), Math.ceil(rows / HAZE_CELLS));
+  if (!dots || !haze) return null;
+  return { cellPx, cols, rows, dots, haze, heights: new Float32Array(cols) };
+}
+
+/** Packs a colour into the little-endian RGBA layout ImageData uses. */
+const pack = (r: number, g: number, b: number, a: number) =>
+  (((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
+
 /**
- * The dither look: one beam of square pixels centred on the voice.
- * At rest it's a dotted line along the bottom edge. As the level rises it swells into a
+ * The dither look: a dome of light rising from the bottom edge, centred on the voice.
+ *
+ * At rest it's a dotted line along the bottom. As the level rises it swells into a
  * raised-cosine dome that grows taller and more peaked the louder it gets, with a
- * travelling ripple and ragged columns along its crest. Pixels are dense at the base and
- * stipple out toward the top; the hue runs across the width, whitens at the core and
- * shifts toward the last palette colour near the crest. While thinking, the light gathers
- * into a narrow beam that travels side to side.
+ * travelling ripple and ragged columns along its crest. It's drawn in two layers:
+ * a soft coloured haze in the same shape, and square pixels over it that are bright and
+ * dense at the base, stipple out toward the crest and throw the odd spark above it.
+ * The hue runs across the width and whitens at the core. While thinking, the light
+ * gathers into a narrow beam that travels side to side.
  */
-function beamInto(out: Uint32Array, outW: number, outH: number, cellPx: number, f: Frame, spreadSetting: number) {
-  out.fill(0);
-  const gap = Math.max(1, Math.round(cellPx * 0.25));
-  const dot = cellPx - gap;
-  const cols = Math.ceil(outW / cellPx);
-  const rows = Math.ceil(outH / cellPx);
+function drawBeam(ctx: CanvasRenderingContext2D, L: DitherLayers, f: Frame, spreadSetting: number) {
+  const { cellPx, cols, rows, heights } = L;
+  const W = L.dots.canvas.width;
+  const H = L.dots.canvas.height;
   const maxRows = rows * f.reach;
 
-  const level = f.level;
+  // Ease the level out so ordinary speech already lifts the dome well up the box
+  const level = 1 - (1 - f.level) * (1 - f.level);
   const voice = 1 - f.sweep * 0.85;
   const centre = 0.5 + f.lean * 0.3;
-  const spread = spreadSetting * (1.2 - 0.45 * level);
+  const spread = spreadSetting * (1.15 - 0.3 * level);
   const beamAt = 0.5 + 0.42 * Math.sin(f.t * 1.6);
-  const crest = f.colors[f.colors.length - 1];
+  const tick = Math.floor(f.t * 9);
 
+  // Column heights, in rows
   for (let cx = 0; cx < cols; cx++) {
     const u = (cx + 0.5) / cols;
     const d = (u - centre) / spread;
     const dome = Math.abs(d) < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * d) : 0;
-    const ripple = f.still ? 0.5 : 0.5 + 0.5 * Math.sin(u * 19 - f.t * 2.4);
+    const ripple = f.still ? 0.5 : 0.5 + 0.5 * Math.sin(u * 17 - f.t * 2.4);
     const ragged = f.still ? 0.5 : noise1(f.churn * 1.7 + cx * 0.45);
 
-    let h = level * voice * (dome * (0.72 + 0.4 * ragged) + 0.1 * ripple * (0.4 + 0.6 * dome));
+    let h = level * voice * (dome * (0.74 + 0.38 * ragged) + 0.12 * ripple * (0.35 + 0.65 * dome));
     for (const b of f.bursts) h += b.amp * 0.4 * voice * bell(u - b.u, 0.06);
     if (f.sweep > 0.01) {
       const bd = (u - beamAt) / 0.14;
-      if (Math.abs(bd) < 1) h += f.sweep * (0.32 + 0.1 * ragged) * (0.5 + 0.5 * Math.cos(Math.PI * bd));
+      if (Math.abs(bd) < 1) h += f.sweep * (0.34 + 0.1 * ragged) * (0.5 + 0.5 * Math.cos(Math.PI * bd));
     }
-
-    const colRows = h * maxRows;
-    const lobe = lobeColor(f.colors, u);
-    const core = bell(u - centre, spread * 0.35) * level * voice;
-    // The bottom line is always there: dotted when quiet, solid under the beam
-    const lineDensity = 0.35 + 0.65 * Math.min(1, colRows / 3 + level * 0.5);
-    const top = Math.min(rows, Math.max(1, Math.ceil(colRows)));
-
-    for (let cy = 0; cy < top; cy++) {
-      const frac = colRows > 0 ? cy / colRows : 1;
-      const density = cy === 0 ? lineDensity : Math.pow(Math.max(0, 1 - frac), 0.6);
-      if (density <= BAYER[(cy & 3) * 4 + (cx & 3)]) continue;
-
-      const white = core * (1 - frac) * 0.65;
-      const toCrest = frac > 0.55 ? Math.min(1, (frac - 0.55) / 0.45) * 0.5 : 0;
-      const shade = 0.6 + 0.4 * density;
-      const r = ((lobe[0] * (1 - toCrest) + crest[0] * toCrest) * (1 - white) + 255 * white) * shade;
-      const g = ((lobe[1] * (1 - toCrest) + crest[1] * toCrest) * (1 - white) + 255 * white) * shade;
-      const b = ((lobe[2] * (1 - toCrest) + crest[2] * toCrest) * (1 - white) + 255 * white) * shade;
-      const color = ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
-
-      // Squares sit on the bottom edge and stack upward
-      const x0 = cx * cellPx;
-      const x1 = Math.min(outW, x0 + dot);
-      const y1 = outH - cy * cellPx;
-      const y0 = Math.max(0, y1 - dot);
-      for (let y = y0; y < y1; y++) out.fill(color, y * outW + x0, y * outW + x1);
-    }
+    heights[cx] = h * maxRows;
   }
+
+  // Haze: the same dome, softer and a little taller
+  {
+    const { data, image, ctx: hctx, canvas } = L.haze;
+    const hw = canvas.width;
+    const hh = canvas.height;
+    data.fill(0);
+    const glow = 0.35 + 0.65 * Math.min(1, level * 1.3 + f.sweep * 0.4);
+    for (let hx = 0; hx < hw; hx++) {
+      const cx = Math.min(cols - 1, hx * HAZE_CELLS + 1);
+      const u = (cx + 0.5) / cols;
+      const top = (heights[cx] * 1.4 + 2) / HAZE_CELLS;
+      const c = lobeColor(f.colors, u);
+      for (let hy = 0; hy < hh; hy++) {
+        const v = 1 - hy / top;
+        if (v <= 0) break;
+        const a = Math.min(255, Math.pow(v, 1.6) * glow * 150);
+        data[(hh - 1 - hy) * hw + hx] = pack(c[0], c[1], c[2], a);
+      }
+    }
+    hctx.putImageData(image, 0, 0);
+  }
+
+  // Pixels
+  {
+    const { data, image, ctx: dctx } = L.dots;
+    data.fill(0);
+    const gap = Math.max(1, Math.round(cellPx * 0.22));
+    const dot = cellPx - gap;
+    for (let cx = 0; cx < cols; cx++) {
+      const u = (cx + 0.5) / cols;
+      const colRows = heights[cx];
+      const lobe = lobeColor(f.colors, u);
+      const core = bell(u - centre, spread * 0.3) * level * voice;
+      // The bottom line is always there: dotted when quiet, solid under the dome
+      const lineDensity = 0.4 + 0.6 * Math.min(1, colRows / 3 + level * 0.5);
+      // Sparks can fly a little above the crest
+      const top = Math.min(rows, Math.max(1, Math.ceil(colRows * 1.35 + (level > 0.05 ? 2 : 0))));
+
+      for (let cy = 0; cy < top; cy++) {
+        const frac = colRows > 0 ? cy / colRows : 1;
+        const seed = cx * 73.13 + cy * 19.71;
+        let energy: number;
+        if (cy === 0) {
+          if (lineDensity <= BAYER[(cx & 3) * 4 + ((cx >> 2) & 3)]) continue;
+          energy = 0.55 + 0.45 * Math.min(1, colRows / 4);
+        } else if (frac < 1) {
+          const density = Math.pow(1 - frac, 0.6);
+          if (density <= BAYER[(cy & 3) * 4 + (cx & 3)]) continue;
+          energy = Math.pow(1 - frac, 0.7);
+        } else {
+          // Above the crest: a sparse, flickering scatter that thins with height
+          const over = (frac - 1) / 0.35;
+          if (hash(seed + tick * 7.3) > 0.16 * level * (1 - over)) continue;
+          energy = 0.25;
+        }
+
+        // Each pixel shimmers on its own, so the dome never looks like a flat fill
+        const shimmer = f.still ? 0.85 : 0.6 + 0.4 * noise1(f.t * 2.2 + hash(seed) * 40);
+        const alpha = Math.min(255, (0.22 + 0.6 * energy) * shimmer * 255);
+        const white = core * Math.max(0, 1 - frac) * 0.6;
+        const r = lobe[0] * (1 - white) + 255 * white;
+        const g = lobe[1] * (1 - white) + 255 * white;
+        const b = lobe[2] * (1 - white) + 255 * white;
+        const color = pack(r, g, b, alpha);
+
+        // Squares sit on the bottom edge and stack upward
+        const x0 = cx * cellPx;
+        const x1 = Math.min(W, x0 + dot);
+        const y1 = H - cy * cellPx;
+        const y0 = Math.max(0, y1 - dot);
+        for (let y = y0; y < y1; y++) data.fill(color, y * W + x0, y * W + x1);
+      }
+    }
+    dctx.putImageData(image, 0, 0);
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, W, H);
+  // Scale the haze up with smoothing on, anchored to the bottom edge
+  const hazeW = L.haze.canvas.width * HAZE_CELLS * cellPx;
+  const hazeH = L.haze.canvas.height * HAZE_CELLS * cellPx;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(L.haze.canvas, 0, H - hazeH, hazeW, hazeH);
+  // Pixels add their light on top, so they bloom where the haze is brightest
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(L.dots.canvas, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 /** The palette read as a smooth gradient across the width, 0–1. */

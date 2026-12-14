@@ -8,6 +8,7 @@ import { Mark } from "./Mark";
 type Item = { href: string; label: string; icon: ComponentType };
 
 const NAV: Item[] = [
+  { href: "/how-it-works", label: "How it works", icon: InfoIcon },
   { href: "/", label: "Upload", icon: UploadIcon },
   { href: "/runs", label: "Run status", icon: PulseIcon },
   { href: "/results", label: "View runs", icon: TranscriptIcon },
@@ -50,6 +51,16 @@ export function Sidebar() {
       </nav>
 
     </aside>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 7.25V11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="8" cy="5" r="0.85" fill="currentColor" />
+    </svg>
   );
 }
 

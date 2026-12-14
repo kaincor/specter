@@ -8,7 +8,7 @@ export type Phase = "intro" | "running" | "done";
 export type Stage = "between" | "thinking" | "speaking" | "listening";
 
 const WORD_MS = 230; // pace for revealing your line from your voice
-const THINK_MS = 1300;
+const THINK_MS = 2000;
 const PRE_ROLL_MS = 450;
 const TAIL_MS = 750;
 const VOICE_THRESHOLD = 0.14;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { VoiceGlow, PALETTES, type GlowMode } from "@/components/voice-glow";
-import { useMicLevel } from "@/lib/audio/useMicLevel";
+import { useMicLevel, type MicStatus } from "@/lib/audio/useMicLevel";
 import { persona, practiceScript } from "@/lib/data/practice";
 import { useScriptPlayer, type Phase, type Stage } from "./useScriptPlayer";
 import { Transcript } from "./Transcript";
@@ -87,9 +87,13 @@ export function PracticeRoom() {
             phase={phase}
             stage={stage}
             speaker={speaker}
-            micLive={micLive}
+            micStatus={mic.status}
             onSkip={player.skip}
-            onRestart={player.reset}
+            onToggleMic={() => (micLive ? mic.stop() : void mic.start())}
+            onEnd={() => {
+              mic.stop();
+              player.reset();
+            }}
           />
         </div>
       </div>
@@ -142,17 +146,21 @@ function Dock({
   phase,
   stage,
   speaker,
-  micLive,
+  micStatus,
   onSkip,
-  onRestart,
+  onToggleMic,
+  onEnd,
 }: {
   phase: Phase;
   stage: Stage;
   speaker?: "counsel" | "you";
-  micLive: boolean;
+  micStatus: MicStatus;
   onSkip: () => void;
-  onRestart: () => void;
+  onToggleMic: () => void;
+  onEnd: () => void;
 }) {
+  const micLive = micStatus === "live";
+  const micBlocked = micStatus === "denied" || micStatus === "unavailable";
   const status =
     phase === "intro"
       ? micLive
@@ -165,8 +173,11 @@ function Dock({
           : stage === "listening"
             ? "Your turn. Read the line aloud"
             : speaker === "you"
-              ? "You"
+              ? "Listening to you"
               : `${persona.name} is speaking…`;
+
+  // Nothing to end until a session is running or the mic is on
+  const canEnd = phase !== "intro" || micLive;
 
   return (
     <div className="relative flex h-full flex-col justify-between p-4">
@@ -180,36 +191,56 @@ function Dock({
           </span>
           {persona.name}
         </span>
-        {phase !== "intro" && (
-          <div className="flex items-center gap-2">
-            {phase === "running" && (
-              <button
-                type="button"
-                onClick={onSkip}
-                className="flex h-9 items-center gap-1.5 rounded-full border border-white/5 bg-white/[0.06] px-3.5 text-sm text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10"
-              >
-                Skip <kbd className="font-mono text-[11px] text-muted">space</kbd>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onRestart}
-              aria-label="Restart"
-              className="flex size-9 items-center justify-center rounded-full border border-white/5 bg-white/[0.06] text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10"
-            >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path
-                  d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5h2.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+        <div className="flex items-center gap-2">
+          {phase === "running" && (
+            <button type="button" onClick={onSkip} className={`${ROUND} h-9 gap-1.5 px-3.5 text-sm`}>
+              Skip <kbd className="font-mono text-[11px] text-muted">space</kbd>
             </button>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            onClick={onToggleMic}
+            disabled={micBlocked || micStatus === "requesting"}
+            aria-pressed={micLive}
+            aria-label={micLive ? "Turn microphone off" : "Turn microphone on"}
+            title={micBlocked ? "Microphone isn't available" : undefined}
+            className={`${ROUND} size-9 ${micLive ? "bg-white/[0.14] text-fg" : ""} ${
+              micStatus === "requesting" ? "animate-pulse" : ""
+            }`}
+          >
+            <MicIcon off={!micLive} />
+          </button>
+          <button
+            type="button"
+            onClick={onEnd}
+            disabled={!canEnd}
+            aria-label="End session"
+            className={`${ROUND} size-9`}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+              <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+const ROUND =
+  "flex items-center justify-center rounded-full border border-white/5 bg-white/[0.06] text-fg-soft backdrop-blur-sm transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40";
+
+function MicIcon({ off }: { off: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      {off && <path d="M2.5 2.5l11 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />}
+    </svg>
   );
 }
