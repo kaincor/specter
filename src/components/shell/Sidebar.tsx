@@ -49,11 +49,6 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto hidden rounded-xl border border-line bg-surface p-3 md:block">
-        <p className="font-mono text-[11px] tracking-wide text-muted uppercase">Sample case</p>
-        <p className="mt-1 text-sm font-medium">GTI × EPS merger</p>
-        <p className="mt-0.5 text-xs text-muted">All data on this site is fictional.</p>
-      </div>
     </aside>
   );
 }
