@@ -58,16 +58,14 @@ export function PracticeRoom() {
         {phase === "intro" ? (
           <Intro micStatus={mic.status} onBegin={begin} />
         ) : (
-          <div className="absolute inset-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_88%,transparent)]">
-            <Transcript
-              script={practiceScript}
-              phase={phase}
-              turnIndex={turnIndex}
-              wordsShown={wordsShown}
-              stage={stage}
-              onRestart={player.reset}
-            />
-          </div>
+          <Transcript
+            script={practiceScript}
+            phase={phase}
+            turnIndex={turnIndex}
+            wordsShown={wordsShown}
+            stage={stage}
+            onRestart={player.reset}
+          />
         )}
       </div>
 
