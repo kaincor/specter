@@ -250,7 +250,7 @@ if (lit) drawCell(x, y, size); // the slanted Specter cell`}</Code>
       <Section title="Team">
         <p className="text-sm leading-[22px] text-fg-soft">
           Specter placed second at the Pear VC × OpenAI hackathon. It was built by Aksh Garg, Michael Zhang, Evelyn
-          Tran, Emily Tran and Kai Sempa, with design and frontend by Kai. The backend and retrieval engine are on{" "}
+          Tran, Emily Tran and Kai Ssempa, with design and frontend by Kai. The backend and retrieval engine are on{" "}
           <a
             href={BACKEND_REPO}
             target="_blank"
@@ -320,12 +320,9 @@ function Diagram({ src, alt }: { src: StaticImageData; alt: string }) {
       target="_blank"
       rel="noreferrer"
       data-reveal
-      className="group relative my-8 block"
+      className="my-8 block cursor-zoom-in"
     >
       <Image src={src} alt={alt} sizes="(min-width: 768px) 768px, 100vw" className="h-auto w-full" />
-      <span className="absolute right-3 bottom-3 rounded-full border border-white/5 bg-surface/80 px-2.5 py-1 text-[11px] text-fg-soft opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-        Open full size
-      </span>
     </a>
   );
 }
