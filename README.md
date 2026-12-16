@@ -6,59 +6,62 @@ Specter placed **2nd at the Pear VC × OpenAI hackathon**. This repo is its fron
 
 **Try it:** [specter-ten-teal.vercel.app](https://specter-ten-teal.vercel.app)
 
-## How it works
-
 ![Past cases and the current case feed retrieval, which seeds 100 simulated negotiations that build an opposing counsel persona you negotiate against by voice](src/assets/diagrams/pipeline.png)
 
-1. **Precedent retrieval.** Case files are split into chunks, and every chunk gets a short summary of where it sits in its document before it's embedded, so searches land on the right passages. Everything lives in Pinecone, and ingestion runs in parallel.
+## High Level Overview
 
-   ![Documents are chunked, each chunk is put in context of its document, embedded and uploaded to Pinecone, with every stage run in parallel](src/assets/diagrams/retrieval.png)
+At a high level, it involves three steps:
 
-2. **Simulated negotiations.** Two agents, one per company, negotiate 100 times in parallel with different strategies, and each run is evaluated for how it went.
+1. Integrating information from past cases and the current case to retrieve relevant information about the case using past precedent.
+2. Simulating 100 potential trajectories for negotiations between agent 1 (representing company 1) and agent 2 (representing company 2). These trajectories are then used to create an intelligent AI persona that can think through more complex cases.
+3. The persona is fed into the ChatGPT voice endpoint to initialize it. The voice agent then takes the stance of opposing counsel and negotiates against you.
 
-   ![Two agents take turns negotiating with context on the current case and relevant past ones until they reach consensus](src/assets/diagrams/simulation.png)
+## RAG Engine
 
-3. **An opposing counsel persona.** What worked across those runs is distilled into a single opponent: how it anchors, what it trades and where it digs in.
+- Our RAG engine uses a **contextual summary** approach pioneered by Anthropic, which allows for more efficient and accurate extraction of legal precedents, outcomes, strategies and tactics relevant to the current negotiation.
+- All information is stored in a Pinecone vector database. This allows easy retrieval of facts about the case, and ensures the AI persona is well informed and capable of simulating realistic negotiation scenarios.
 
-4. **Live voice.** The persona is put on a voice line through OpenAI's Realtime API, hosted on Outspeed, so you can negotiate out loud until a deal is agreed.
+![Documents are chunked, each chunk is put in context of its document, embedded and uploaded to Pinecone, with every stage run in parallel](src/assets/diagrams/retrieval.png)
 
-## Screens
+## Simulation Infrastructure
 
-| Screen | What it does |
-| --- | --- |
-| How it works | How to use Specter and what's happening behind it |
-| Upload | The case, its documents and the most relevant precedents |
-| Run status | Simulated negotiation runs (in progress) |
-| View runs | Transcripts and what worked (in progress) |
-| Practice | A negotiation against Specter, with a live transcript and a voice visualiser |
+- **Agent 1 vs. Agent 2 dynamics:** Two agents, one representing each party (company 1 and company 2), simulate a wide range of potential negotiation pathways (trajectories). Each agent draws on the retrieved case information and applies different negotiation strategies to explore possible outcomes.
+- **Parallel simulations:** The system generates and runs 100 potential negotiation trajectories in parallel, covering various tactics, strategies and outcomes. This maps out a diverse set of outcomes, so lawyers can see the different ways the negotiation could unfold.
+- **Trajectory evaluation:** Each trajectory is analyzed for potential success, risks and opportunities, helping the lawyer prepare for a wide array of moves, counter-moves and final outcomes.
 
-The sample matter is a fictional merger between Granite Turbine Industries and Ember Power Systems. You represent EPS. Every company, person and figure in it is made up.
+![Two agents take turns negotiating with context on the current case and relevant past ones until they reach consensus](src/assets/diagrams/simulation.png)
 
-## The voice visualiser
+## Intelligent AI Persona Creation
 
-Practice is built around a dithered voice visualiser, drawn on a canvas with no animation libraries. It's a remix of the dither look from [Voice Glow](https://libraries.dev/voice) by Jakub Antalik (MIT), with its square pixels swapped for a slanted cell cut at the same angle as the Specter mark.
+- **Persona synthesis:** After running the 100 trajectories, the system synthesizes what it learned into an intelligent AI persona. This persona embodies the thought process, strategies and negotiation stances of an experienced opponent, making for more nuanced and sophisticated practice negotiations.
+- **Adaptive responses:** The persona adapts to different negotiation styles and reacts to the user's inputs as they come, helping the lawyer refine their tactics in real time.
 
-- **Listening:** the microphone feeds a Web Audio analyser. Each frame, the loudness is turned into decibels and mapped onto a 0–1 level, with a gate so room noise reads as silence. Audio never leaves the browser.
-- **Drawing:** seven soft lobes of colour rise from the bottom edge and slide sideways as the voice comes in, with a bright line riding their crest. The glow is sampled on a grid, and each cell is switched on or off by a 4×4 Bayer matrix, so it's dense at the base and scatters toward the top. While Specter is thinking, the lobes gather into one beam that sweeps side to side.
-- **Without a mic:** Specter's lines still move it like speech. Each word is timed by its syllables, given an attack and a decay, stressed on longer words and paused at punctuation.
+## Voice Bot Integration (ChatGPT Voice Endpoint)
 
-In this demo, Specter's replies are scripted from a sample run. The mic drives the visualiser and reveals your own lines as you read them.
+- **Natural language interaction:** Once the persona is generated, it is put into a voice bot powered by the ChatGPT voice endpoint. The user talks with it naturally, as they would with opposing counsel in a real negotiation.
+- **Realistic back and forth:** The voice bot, as opposing counsel, negotiates against the user. It applies pressure tactics, alternative offers, counterarguments and everything else a lawyer would face in a real negotiation.
+
+The voice visualiser in this demo is remixed from [Voice Glow](https://libraries.dev/voice) by Jakub Antalik (MIT).
+
+## Get Started
+
+1. Clone: clone the [repo](https://github.com/akshgarg7/Specter)
+2. Requirements: `pip install -r requirements.txt`
+3. API keys: add OpenAI and Pinecone keys in `.env`
+4. Host the backend: `python server.py` from the root folder
+5. Host the frontend: navigate to `UI/specter` and run `npm run dev`
+
+## Credits
+
+- Frontend based on Harvey.ai
+- Voice API based on OpenAI's ChatGPT voice endpoint
+- Voice API hosted on Outspeed
+- A lot of help from Cursor :)
 
 ## Team
 
-- [Aksh Garg](https://github.com/akshgarg7)
+- Aksh Garg
 - Michael Zhang
 - Evelyn Tran
 - Emily Tran
-- Kai Ssempa, design and frontend
-
-## Running it
-
-```bash
-npm install
-npm run dev
-```
-
-Then open [localhost:3000](http://localhost:3000).
-
-Built with Next.js, React, TypeScript and Tailwind CSS, and set in [Liter](https://fonts.google.com/specimen/Liter).
+- Kai Ssempa
